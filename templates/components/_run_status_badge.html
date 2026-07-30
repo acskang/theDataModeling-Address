@@ -1,0 +1,21 @@
+{% comment %}
+SourceFileLoadRun 1건의 상태 배지 - RunStatus(RUNNING/SUCCESS/FAILED) + is_possibly_orphaned을
+함께 처리한다. 파라미터: run(SourceFileLoadRun 인스턴스).
+FAILED(확정 실패, danger)와 orphaned(응답없음 추정, warning)를 항상 별개 배지로 보여준다
+(같은 색으로 섞지 않는다는 원칙 - dashboard-design-proposal.md/ui-design-system-proposal.md §2.2).
+사용처: dashboard(_dashboard_body.html/run_detail.html), source_data(upload_detail.html의
+실행 이력, _status_fragment.html) - 이 4곳에 각자 하드코딩돼 있던 것을 통합했다.
+{% endcomment %}
+{% if run.status == 'SUCCESS' %}
+{% include "components/_status_badge.html" with role='success' label=run.get_status_display %}
+{% elif run.status == 'FAILED' %}
+{% include "components/_status_badge.html" with role='danger' label=run.get_status_display %}
+{% else %}
+{% include "components/_status_badge.html" with role='progress' label=run.get_status_display %}
+{% endif %}
+{% if run.is_possibly_orphaned %}
+{% include "components/_status_badge.html" with role='warning' label='⚠ 응답없음(추정)' title='지정된 시간을 넘도록 상태가 바뀌지 않았습니다 - 방치(고아) 가능성, 사람이 확인 필요' %}
+{% endif %}
+{% if run.is_suspiciously_empty %}
+{% include "components/_status_badge.html" with role='warning' label='⚠ 처리된 행 없음' title='읽은 행이 0건입니다 - 파일의 실측 컬럼 수가 이 데이터셋이 기대하는 컬럼 수와 달라 모든 줄이 스킵됐을 가능성이 있습니다. 확정한 데이터셋 종류가 실제 파일 형식과 맞는지 확인하세요.' %}
+{% endif %}

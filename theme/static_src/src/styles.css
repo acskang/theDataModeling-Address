@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/**
+  * A catch-all path to Django template files, JavaScript, and Python files
+  * that contain Tailwind CSS classes and will be scanned by Tailwind to generate the final CSS file.
+  *
+  * If your final CSS file is not being updated after code changes, you may want to broaden or narrow
+  * the scope of this path.
+  */
+@source "../../../**/*.{html,py,js}";
+
+/* Tailwind v4 dark variant - matches `.dark` on <html> or any descendant. The `dark`
+   class itself is toggled by Alpine.store("theme") in base.html and persisted to
+   localStorage (key "tdma_dark"). Ported from the reference project
+   (ganzsJava/theAddress, frontend/src/input.css) - see
+   doc/frontend-ui-ux/ui-design-system-v2-proposal.md §2.6. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 디자인 토큰 - 참조 프로젝트(theAddress)의 실제 팔레트를 그대로 채택.
+   설계 근거: doc/frontend-ui-ux/ui-design-system-v2-proposal.md §2.1/§2.3.
+   토큰 이름은 참조의 "-etl-" skin 접두어를 걷어내고 GitHub Primer 자체 용어(canvas/panel)를
+   빌렸다 - 이 프로젝트엔 참조처럼 여러 skin이 없어 접두어가 필요 없기 때문. */
+@theme {
+  --font-sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
+
+  --color-canvas: #f6f2ea;
+  --color-panel: #ffffff;
+  --color-ink: #1e1e1e;
+  --color-muted: #6b6b6b;
+  --color-primary: #0f5a4c;
+  --color-primary-strong: #0b463c;
+  --color-accent: #c49b2f;
+  --color-border: #e2ddd4;
+
+  /* 배지 시맨틱 색상 - success/danger는 참조의 .flash-success/.flash-error 값 그대로.
+     warning은 참조에 없는 값이라 GitHub Primer attention 계열 근사값으로 직접 확장했다
+     (§2.3에 명시). neutral/progress는 전용 색 없이 --color-border/--color-muted를 재사용. */
+  --color-success-bg: #ecfdf5;
+  --color-success-ink: #065f46;
+  --color-danger-bg: #fef2f2;
+  --color-danger-ink: #991b1b;
+  --color-warning-bg: #fef3c7;
+  --color-warning-ink: #b45309;
+}
+
+@layer base {
+  body {
+    background-image: radial-gradient(circle at 20% 0%, #fff5df 0%, #f6f2ea 48%, #f1ede6 100%);
+    background-attachment: fixed;
+  }
+
+  /* Native controls (select's option popup, checkboxes, scrollbars) are drawn by the
+     OS/browser, not by our CSS - without this they stay light even when .dark is set.
+     Same fix as the reference project's own select-option dark-mode bug. */
+  html:not(.dark) {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  select option {
+    background-color: var(--color-panel);
+    color: var(--color-ink);
+  }
+
+  /* 다크모드 - GitHub Primer 다크 팔레트를 토큰 값만 덮어써서 전체가 자동 재도색되게 한다.
+     참조 프로젝트와 동일한 원리: bg-panel/text-ink/border-border 등 모든 유틸리티가
+     마크업을 하나도 안 고쳐도 이 블록 하나로 전부 다크모드로 바뀐다. */
+  .dark body {
+    background-image: radial-gradient(circle at 20% 0%, #11161c 0%, #0d1117 45%, #0d1117 100%);
+  }
+  .dark {
+    --color-canvas: #0d1117;
+    --color-panel: #161b22;
+    --color-ink: #e6edf3;
+    --color-muted: #8b949e;
+    --color-primary: #1f6feb;
+    --color-primary-strong: #388bfd;
+    --color-accent: #f78166;
+    --color-border: #30363d;
+
+    --color-success-bg: #122a1c;
+    --color-success-ink: #3fb950;
+    --color-danger-bg: #2d1214;
+    --color-danger-ink: #f85149;
+    --color-warning-bg: #341a00;
+    --color-warning-ink: #d29922;
+  }
+}
+
+/* 매뉴얼 뷰어 - Python-Markdown이 만드는 순수 시맨틱 HTML(클래스 없음)에 직접 타이포그래피를
+   입힌다. Toast UI Editor를 쓰는 참조 프로젝트는 에디터 자체 CSS(toastui-editor-viewer.css)가
+   이 역할을 이미 하고 있었지만(참조 input.css는 다크모드 재도색만 얹었음), 이 프로젝트는
+   서버사이드 렌더링이라 그 CSS가 없다 - 새 플러그인(Tailwind Typography 등) 없이 기존 v2
+   토큰만으로 직접 정의한다. 설계 근거: manual-viewer-design-proposal.md §5.2. */
+#manual-viewer h1, #manual-viewer h2, #manual-viewer h3,
+#manual-viewer h4, #manual-viewer h5, #manual-viewer h6 {
+  font-weight: 700;
+  color: var(--color-ink);
+  margin-top: 1.4em;
+  margin-bottom: 0.6em;
+}
+#manual-viewer h1 { font-size: 1.5rem; }
+#manual-viewer h2 { font-size: 1.25rem; }
+#manual-viewer h3 { font-size: 1.1rem; }
+#manual-viewer h1:first-child, #manual-viewer h2:first-child, #manual-viewer h3:first-child {
+  margin-top: 0;
+}
+#manual-viewer p, #manual-viewer ul, #manual-viewer ol, #manual-viewer table, #manual-viewer blockquote {
+  margin-bottom: 1em;
+  color: var(--color-ink);
+}
+#manual-viewer ul, #manual-viewer ol { padding-left: 1.5em; }
+#manual-viewer ul { list-style: disc; }
+#manual-viewer ol { list-style: decimal; }
+#manual-viewer li { margin-bottom: 0.25em; }
+#manual-viewer a { color: var(--color-primary); text-decoration: underline; }
+#manual-viewer a:hover { color: var(--color-primary-strong); }
+#manual-viewer strong { font-weight: 700; }
+#manual-viewer em { font-style: italic; }
+#manual-viewer code {
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-size: 0.85em;
+}
+#manual-viewer pre {
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 1em;
+  overflow-x: auto;
+  margin-bottom: 1em;
+}
+#manual-viewer pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.85em;
+}
+#manual-viewer table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9em;
+}
+#manual-viewer th, #manual-viewer td {
+  border: 1px solid var(--color-border);
+  padding: 0.5em 0.75em;
+  text-align: left;
+}
+#manual-viewer th {
+  background-color: var(--color-canvas);
+  font-weight: 700;
+}
+#manual-viewer blockquote {
+  border-left: 4px solid var(--color-border);
+  padding-left: 1em;
+  color: var(--color-muted);
+  font-style: italic;
+}
+#manual-viewer hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 1.5em 0;
+}

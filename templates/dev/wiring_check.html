@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Frontend stack check{% endblock %}
+
+{% block content %}
+<div class="container mx-auto p-8 space-y-8">
+    <h1 class="text-2xl font-bold text-ink">theDataModeling-Address</h1>
+    <p class="text-muted">Tailwind + htmx + Alpine.js + ag-Grid + d3.js wiring check</p>
+
+    <div x-data="{ count: 0 }" class="p-4 rounded-2xl border border-border bg-panel">
+        <p class="mb-2 text-sm text-muted">Alpine.js:</p>
+        <button
+            class="px-3 py-1 rounded-full bg-primary text-white"
+            @click="count++"
+        >clicked <span x-text="count"></span> times</button>
+    </div>
+
+    <div class="p-4 rounded-2xl border border-border bg-panel">
+        <p class="mb-2 text-sm text-muted">htmx:</p>
+        <button
+            class="px-3 py-1 rounded-full bg-primary text-white"
+            hx-get="{% url 'htmx-ping' %}"
+            hx-target="#htmx-result"
+            hx-swap="innerHTML"
+        >ping server</button>
+        <span id="htmx-result" class="ml-3 text-ink"></span>
+    </div>
+
+    <div class="p-4 rounded-2xl border border-border bg-panel">
+        <p class="mb-2 text-sm text-muted">ag-Grid:</p>
+        <div id="grid" class="ag-theme-quartz" style="height: 160px; width: 100%;"></div>
+    </div>
+
+    <div class="p-4 rounded-2xl border border-border bg-panel">
+        <p class="mb-2 text-sm text-muted">d3.js:</p>
+        <svg id="d3-check" width="120" height="40"></svg>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        agGrid.createGrid(document.getElementById('grid'), {
+            columnDefs: [
+                { field: 'name' },
+                { field: 'value' },
+            ],
+            rowData: [
+                { name: 'htmx', value: 'ok' },
+                { name: 'alpine', value: 'ok' },
+                { name: 'tailwind', value: 'ok' },
+            ],
+        });
+
+        d3.select('#d3-check')
+            .append('circle')
+            .attr('cx', 20)
+            .attr('cy', 20)
+            .attr('r', 15)
+            .attr('fill', 'steelblue');
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.Python
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# Raw uploaded source data (large government data batches + logs) - not source code
+data/
+
+# Node / Tailwind build output (regenerate with `manage.py tailwind build`)
+theme/static_src/node_modules/
+theme/static/css/dist/
+
+# Local tool config
+.claude/
+
+# OS / editor
+.DS_Store
+*.swp

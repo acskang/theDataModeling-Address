@@ -1,0 +1,21 @@
+{% for group_label, docs in groups %}
+<div class="mb-3 last:mb-0">
+    {% if group_label %}
+    <div class="px-3 py-1 text-xs font-semibold text-muted uppercase tracking-wide">{{ group_label }}</div>
+    {% endif %}
+    <ul class="flex flex-col gap-1 text-sm">
+        {% for doc in docs %}
+        <li>
+            <button type="button" data-file="{{ doc.file_id }}"
+                    hx-get="{% url 'manual:document' doc.file_id %}"
+                    hx-target="#manual-viewer" hx-swap="innerHTML"
+                    hx-push-url="?doc={{ doc.file_id }}"
+                    class="manual-doc-item w-full text-left rounded-lg px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10
+                           {% if doc.file_id == initial_file_id %}bg-primary/10 text-primary font-medium{% endif %}">
+                {{ doc.title }}
+            </button>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endfor %}

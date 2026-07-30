@@ -1,0 +1,3 @@
+{% comment %}#manual-viewer의 innerHTML로 스왑되는 조각 - 이 조각 자체는 #manual-viewer 래퍼를
+포함하지 않는다(래퍼는 index.html에 고정, htmx hx-swap="innerHTML" 대상이 그 안쪽이기 때문).{% endcomment %}
+{{ document_html|safe }}

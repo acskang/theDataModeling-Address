@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}주소 검색{% endblock %}
+
+{% block breadcrumb %}
+<div class="max-w-6xl mx-auto px-6 pt-4 text-sm text-muted">
+    <a href="{% url 'index' %}" class="hover:text-primary">홈</a>
+    <span class="mx-1">/</span>
+    <span class="text-ink">주소검색</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto p-6">
+    <h1 class="text-2xl font-bold mb-4 text-ink">주소 검색</h1>
+
+    {% if not roadname_exists %}
+    {% comment %}
+    Neutral status - "원천 미확보"는 확인이 필요한 문제(Warning)가 아니라
+    아직 준비되지 않은 정상적인 상태라 dashboard와 같은 톤으로 통일한다.
+    설계 근거: ui-design-system-v2-proposal.md §4.
+    {% endcomment %}
+    <div class="bg-panel border border-border text-muted rounded-2xl p-4">
+        도로명 데이터가 아직 적재되지 않았습니다 — <a href="{% url 'dashboard:index' %}" class="underline">대시보드</a>에서 적재 현황을 확인하세요.
+    </div>
+    {% else %}
+
+    <form method="get" class="bg-panel shadow rounded-2xl border border-border p-5 mb-6 grid grid-cols-1 md:grid-cols-3 xl:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_auto] gap-4 items-start">
+        <div>
+            <label for="{{ form.sido.id_for_label }}" class="block text-sm font-medium mb-1 text-ink">{{ form.sido.label }}</label>
+            {{ form.sido }}
+        </div>
+        <div>
+            <label for="{{ form.sigungu.id_for_label }}" class="block text-sm font-medium mb-1 text-ink">{{ form.sigungu.label }}</label>
+            {{ form.sigungu }}
+        </div>
+        <div>
+            <label for="{{ form.road_name.id_for_label }}" class="block text-sm font-medium mb-1 text-ink">{{ form.road_name.label }}</label>
+            {{ form.road_name }}
+        </div>
+        <div>
+            <label for="{{ form.building_no.id_for_label }}" class="block text-sm font-medium mb-1 text-ink">{{ form.building_no.label }}</label>
+            {{ form.building_no }}
+            <p class="text-xs text-muted mt-1">{{ form.building_no.help_text }}</p>
+        </div>
+        <div>
+            <label for="{{ form.building_name.id_for_label }}" class="block text-sm font-medium mb-1 text-ink">{{ form.building_name.label }}</label>
+            {{ form.building_name }}
+            <p class="text-xs text-muted mt-1">{{ form.building_name.help_text }}</p>
+        </div>
+        <div>
+            <label for="{{ form.english_query.id_for_label }}" class="block text-sm font-medium mb-1 text-ink">{{ form.english_query.label }}</label>
+            {{ form.english_query }}
+            <p class="text-xs text-muted mt-1">{{ form.english_query.help_text }}</p>
+        </div>
+        <div>
+            {% comment %}
+            높이 0인 투명 레이블 자리 - 그리드가 items-start(각 칸 콘텐츠를 위쪽 정렬)로
+            바뀌어서(건물번호 칸에만 있는 도움말 줄 때문에 다른 레이블들이 아래로
+            밀리던 문제 수정, 2026-07-29) 이 칸도 그냥 두면 체크박스/버튼이 레이블
+            줄 높이로 붙어버린다. 다른 칸들의 레이블 한 줄만큼 투명 자리를 띄워
+            체크박스/버튼이 입력창들과 같은 줄에 오게 맞춘다.
+            {% endcomment %}
+            <div class="block text-sm font-medium mb-1 invisible" aria-hidden="true">-</div>
+            <div class="flex items-center gap-4">
+                <label class="flex items-center gap-1 text-sm whitespace-nowrap">
+                    {{ form.include_abolished }} {{ form.include_abolished.label }}
+                </label>
+                <button type="submit" class="bg-primary text-white px-4 py-2 rounded-full hover:bg-primary-strong whitespace-nowrap">검색</button>
+            </div>
+        </div>
+    </form>
+
+    {% if not searched %}
+    <p class="text-muted">시도/시군구를 선택하고 검색해 주세요.</p>
+    {% elif not form.is_valid %}
+    <p class="text-danger-ink">시도와 시군구는 필수입니다. 목록에서 선택해 주세요.</p>
+    {% elif building_name_searched and additional_info_missing %}
+    {% comment %}
+    Neutral status - §7.4. 건물명(부가정보) 원천 미확보는 "검색 결과 없음"과 다른
+    원인이라 dashboard/도로명 미확보 배너와 같은 톤으로 구분한다.
+    {% endcomment %}
+    <div class="bg-panel border border-border text-muted rounded-2xl p-4">
+        이 지역은 건물명(부가정보) 데이터가 아직 적재되지 않았습니다 — <a href="{% url 'dashboard:index' %}" class="underline">대시보드</a>에서 적재 현황을 확인하세요.
+    </div>
+    {% elif english_searched and english_info_missing %}
+    {% comment %}
+    Neutral status - §9.2. 영문 원천 미확보는 "검색 결과 없음"과 다른 원인이라
+    같은 톤으로 구분한다.
+    {% endcomment %}
+    <div class="bg-panel border border-border text-muted rounded-2xl p-4">
+        이 지역은 영문 데이터가 아직 적재되지 않았습니다 — <a href="{% url 'dashboard:index' %}" class="underline">대시보드</a>에서 적재 현황을 확인하세요.
+    </div>
+    {% elif not results %}
+    <p class="text-muted">검색 결과가 없습니다. 도로명/건물번호/건물명/영문 검색어를 확인해 주세요.</p>
+    {% else %}
+    <div class="bg-panel shadow rounded-2xl border border-border p-4">
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-border/40">
+                    <th class="p-2">주소</th>
+                    <th class="p-2">참고항목</th>
+                    {% if building_name_searched %}
+                    <th class="p-2">매칭 건물명</th>
+                    {% endif %}
+                    {% if english_searched %}
+                    <th class="p-2">매칭 영문명</th>
+                    {% endif %}
+                    <th class="p-2">상태</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for address, display, matched_building_name, matched_english_names in results %}
+                <tr class="border-t border-border hover:bg-black/5 dark:hover:bg-white/10">
+                    <td class="p-2">
+                        <a href="{% url 'address:detail' address.pk %}" class="text-primary hover:underline">
+                            {{ display.body }}
+                        </a>
+                    </td>
+                    <td class="p-2">{{ display.reference|default:"-" }}</td>
+                    {% if building_name_searched %}
+                    <td class="p-2">{{ matched_building_name|default:"-" }}</td>
+                    {% endif %}
+                    {% if english_searched %}
+                    <td class="p-2">{{ matched_english_names|default:"-" }}</td>
+                    {% endif %}
+                    <td class="p-2">
+                        {% if address.is_active %}
+                        {% include "components/_status_badge.html" with role='success' label='유효' %}
+                        {% else %}
+                        {% include "components/_status_badge.html" with role='neutral' label='폐지' %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        {% if is_paginated %}
+        <div class="flex gap-3 mt-4 text-sm">
+            {% if page_obj.has_previous %}
+            <a class="text-primary hover:underline" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">이전</a>
+            {% endif %}
+            <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+            <a class="text-primary hover:underline" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">다음</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% endif %}
+</div>
+{% endblock %}

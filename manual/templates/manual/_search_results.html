@@ -1,0 +1,18 @@
+{% if results %}
+<ul class="flex flex-col gap-1 text-sm">
+    {% for doc, snippet in results %}
+    <li>
+        <button type="button" data-file="{{ doc.file_id }}"
+                hx-get="{% url 'manual:document' doc.file_id %}"
+                hx-target="#manual-viewer" hx-swap="innerHTML"
+                hx-push-url="?doc={{ doc.file_id }}"
+                class="manual-doc-item block w-full text-left rounded-lg px-3 py-2 hover:bg-black/5 dark:hover:bg-white/10">
+            <div class="font-medium text-ink">{{ doc.title }}</div>
+            <div class="text-xs text-muted mt-0.5">{{ snippet }}</div>
+        </button>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="px-3 py-2 text-sm text-muted">&quot;{{ query }}&quot;에 대한 검색 결과가 없습니다</p>
+{% endif %}

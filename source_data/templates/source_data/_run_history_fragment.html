@@ -1,0 +1,36 @@
+{% comment %}
+실행 이력 표 - status_fragment(로더 실행 요약 배지)와 같은 자기-재기동 패턴을 쓴다.
+이 div 자체가 hx-get 대상이라 hx-swap="outerHTML"로 자기 자신을 통째로 교체한다 -
+실행 중일 때만 3초마다 다시 자신을 불러오고, 끝나면(RUNNING이 아니면) 더 이상
+폴링하지 않는다(status_fragment와 동일 조건).
+{% endcomment %}
+<div id="run-history-fragment"
+     {% if latest_run and latest_run.status == 'RUNNING' %}
+     hx-get="{% url 'source_data:run_history_fragment' upload.pk %}"
+     hx-trigger="load delay:3s"
+     hx-swap="outerHTML"
+     {% endif %}>
+    <table class="w-full text-left">
+        <thead>
+            <tr class="bg-border/40">
+                <th class="p-2">종류</th><th class="p-2">상태</th><th class="p-2">시작</th>
+                <th class="p-2">종료</th><th class="p-2">읽음/생성/갱신/스킵/에러</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for run in runs %}
+            <tr class="border-t border-border">
+                <td class="p-2">{% if run.is_dry_run %}dry-run{% else %}실적재{% endif %}</td>
+                <td class="p-2">
+                    {% include "components/_run_status_badge.html" with run=run %}
+                </td>
+                <td class="p-2">{{ run.started_at }}</td>
+                <td class="p-2">{{ run.finished_at|default:"-" }}</td>
+                <td class="p-2">{{ run.read_count }}/{{ run.created_count }}/{{ run.updated_count }}/{{ run.skipped_count }}/{{ run.error_count }}</td>
+            </tr>
+        {% empty %}
+            <tr><td class="p-2 text-muted" colspan="5">실행 이력이 없습니다.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

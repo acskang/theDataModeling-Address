@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}실행 상세 - {{ run.upload.original_filename }}{% endblock %}
+
+{% block breadcrumb %}
+<div class="max-w-4xl mx-auto px-6 pt-4 text-sm text-muted">
+    <a href="{% url 'index' %}" class="hover:text-primary">홈</a>
+    <span class="mx-1">/</span>
+    <a href="{% url 'dashboard:index' %}" class="hover:text-primary">대시보드</a>
+    <span class="mx-1">/</span>
+    <span class="text-ink">실행 상세</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto p-6">
+    <a href="{% url 'dashboard:index' %}" class="text-primary hover:underline">← 대시보드로</a>
+    <h1 class="text-2xl font-bold my-2 text-ink">{{ run.upload.original_filename }} - 실행 상세</h1>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5 mb-4">
+        <table class="w-full text-left">
+            <tr><td class="p-1 font-semibold w-48">데이터셋</td><td class="p-1">{{ run.upload.get_source_dataset_display|default:"미상" }}</td></tr>
+            <tr><td class="p-1 font-semibold">종류</td><td class="p-1">{% if run.is_dry_run %}dry-run{% else %}실적재{% endif %}</td></tr>
+            <tr>
+                <td class="p-1 font-semibold">상태</td>
+                <td class="p-1">
+                    {% include "components/_run_status_badge.html" with run=run %}
+                </td>
+            </tr>
+            <tr><td class="p-1 font-semibold">시작</td><td class="p-1">{{ run.started_at }}</td></tr>
+            <tr><td class="p-1 font-semibold">종료</td><td class="p-1">{{ run.finished_at|default:"-" }}</td></tr>
+            <tr>
+                <td class="p-1 font-semibold">읽음/생성/갱신/스킵/에러</td>
+                <td class="p-1">{{ run.read_count }}/{{ run.created_count }}/{{ run.updated_count }}/{{ run.skipped_count }}/{{ run.error_count }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5">
+        <div class="flex items-center justify-between mb-2">
+            <h2 class="font-bold text-ink">로그 미리보기</h2>
+            {% if run.log_file %}
+            <a href="{% url 'dashboard:run_log_download' run.pk %}"
+               class="border border-border text-ink px-3 py-1 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-sm">전체 로그 다운로드</a>
+            {% endif %}
+        </div>
+        <pre class="bg-canvas border border-border rounded-lg p-3 overflow-x-auto text-sm whitespace-pre-wrap">{{ run.log_excerpt|default:"(로그 없음)" }}</pre>
+    </div>
+</div>
+{% endblock %}

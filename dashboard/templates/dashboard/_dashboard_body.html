@@ -1,0 +1,117 @@
+<div id="dashboard-body"
+     {% if poll %}
+     hx-get="{% url 'dashboard:status_fragment' %}"
+     hx-trigger="load delay:3s"
+     hx-swap="outerHTML"
+     {% endif %}>
+
+    {% if poll %}
+    <p class="text-xs text-primary mb-2 flex items-center gap-1">
+        <span class="w-2 h-2 bg-primary rounded-full animate-pulse"></span>
+        자동 갱신 중
+    </p>
+    {% endif %}
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5 mb-6">
+        <h2 class="font-bold text-lg mb-3 text-ink">모델별 데이터 현황</h2>
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-border/40">
+                    <th class="p-2">계열</th>
+                    <th class="p-2">모델</th>
+                    <th class="p-2">총 건수</th>
+                    <th class="p-2">활성</th>
+                    <th class="p-2">비활성</th>
+                    <th class="p-2">최근 적재 시각</th>
+                    <th class="p-2">상태</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for row in summary_rows %}
+                <tr class="border-t border-border">
+                    <td class="p-2">{{ row.family }}</td>
+                    <td class="p-2">{{ row.model_label }}</td>
+                    <td class="p-2">{{ row.total_count }}</td>
+                    <td class="p-2">{{ row.active_count|default_if_none:"—" }}</td>
+                    <td class="p-2">{{ row.inactive_count|default_if_none:"—" }}</td>
+                    <td class="p-2">{{ row.latest_loaded_at|default:"없음" }}</td>
+                    <td class="p-2">
+                        {% comment %}
+                        get_model_summary()는 안 건드리므로 배지 색상은 번역된 라벨 문자열로
+                        매칭한다(원본 상태 키는 서비스 밖으로 노출되지 않음) - services.py
+                        SOURCE_STATUS_LABELS의 2개 값(정상 운영/데이터셋 매핑 없음)이 전제
+                        (2026-07-30 재감사로 5→2개 축소, services.py 주석 참고). warning
+                        배지는 이제 어떤 실제 상태로도 나오지 않지만, 앞으로 새 상태 키가
+                        추가되고 이 템플릿이 갱신되지 않는 경우를 위한 방어적 catch-all로
+                        남겨 둔다(무한정 neutral로 조용히 감춰지는 것보다 눈에 띄는 편이 낫다).
+                        {% endcomment %}
+                        {% if row.source_status == '정상 운영' %}
+                        {% include "components/_status_badge.html" with role='success' label=row.source_status %}
+                        {% elif row.source_status == '데이터셋 매핑 없음' %}
+                        {% include "components/_status_badge.html" with role='neutral' label=row.source_status %}
+                        {% else %}
+                        {% include "components/_status_badge.html" with role='warning' label=row.source_status %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <p class="text-sm text-muted mt-2">
+            ※ AddressAdditionalInfo는 source_data 파이프라인 밖에서 적재된 경우 "최근 적재 시각"에
+            반영되지 않습니다 — 관련 TODO: source-file-management-design-proposal.md 참고.
+        </p>
+    </div>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5">
+        <h2 class="font-bold text-lg mb-3 text-ink">ETL 실행 로그</h2>
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-border/40">
+                    <th class="p-2">파일명</th>
+                    <th class="p-2">데이터셋</th>
+                    <th class="p-2">종류</th>
+                    <th class="p-2">상태</th>
+                    <th class="p-2">읽음/생성/갱신/스킵/에러</th>
+                    <th class="p-2">걸린 시간</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for run in runs %}
+                <tr class="border-t border-border hover:bg-black/5 dark:hover:bg-white/10">
+                    <td class="p-2">
+                        <a href="{% url 'dashboard:run_detail' run.pk %}" class="text-primary hover:underline">
+                            {{ run.upload.original_filename }}
+                        </a>
+                    </td>
+                    <td class="p-2">{{ run.upload.get_source_dataset_display|default:"미상" }}</td>
+                    <td class="p-2">{% if run.is_dry_run %}dry-run{% else %}실적재{% endif %}</td>
+                    <td class="p-2">
+                        {% include "components/_run_status_badge.html" with run=run %}
+                    </td>
+                    <td class="p-2">
+                        {{ run.read_count }}/{{ run.created_count }}/{{ run.updated_count }}/{{ run.skipped_count }}/{{ run.error_count }}
+                    </td>
+                    <td class="p-2">
+                        {% if run.finished_at %}{{ run.finished_at|timeuntil:run.started_at }}{% else %}진행 중{% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td class="p-2 text-muted" colspan="6">실행 이력이 없습니다.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        {% if is_paginated %}
+        <div class="mt-3 flex gap-3 items-center">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}" class="text-primary hover:underline">이전</a>
+            {% endif %}
+            <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}" class="text-primary hover:underline">다음</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,27 @@
+{% comment %}
+SourceFileUpload 1건의 상태 배지 - UploadStatus(7종) + latest_run_possibly_orphaned을
+함께 처리한다. 파라미터: upload(SourceFileUpload 인스턴스).
+매핑(설계 근거: ui-design-system-proposal.md §4.3, LOADED 분리는 2026-07-29 후속 수정):
+  UPLOADED(아직 아무 것도 평가 전) -> neutral
+  VALIDATING/LOADING(진행 중)      -> progress(스피너)
+  VALIDATED(검증만 완료)           -> success(초록)
+  LOADED(실제 DB 적재까지 완료)    -> loaded(파랑/primary 톤) - VALIDATED와 같은 초록이면
+    "검증됨"과 "실제로 적재됨"이 한 화면(추출된 파일 목록)에서 구분이 안 돼 실제 적재
+    여부를 알아보기 어려웠던 문제(source-file-management-design-proposal.md 후속 수정)
+  VALIDATION_FAILED/LOAD_FAILED    -> danger
+사용처: source_data(upload_list.html, upload_detail.html).
+{% endcomment %}
+{% if upload.status == 'VALIDATED' %}
+{% include "components/_status_badge.html" with role='success' label=upload.get_status_display %}
+{% elif upload.status == 'LOADED' %}
+{% include "components/_status_badge.html" with role='loaded' label=upload.get_status_display %}
+{% elif upload.status == 'VALIDATION_FAILED' or upload.status == 'LOAD_FAILED' %}
+{% include "components/_status_badge.html" with role='danger' label=upload.get_status_display %}
+{% elif upload.status == 'VALIDATING' or upload.status == 'LOADING' %}
+{% include "components/_status_badge.html" with role='progress' label=upload.get_status_display %}
+{% else %}
+{% include "components/_status_badge.html" with role='neutral' label=upload.get_status_display %}
+{% endif %}
+{% if upload.latest_run_possibly_orphaned %}
+{% include "components/_status_badge.html" with role='warning' label='⚠ 응답없음(추정)' title='지정된 시간을 넘도록 상태가 바뀌지 않았습니다 - 방치(고아) 가능성, 사람이 확인 필요' %}
+{% endif %}

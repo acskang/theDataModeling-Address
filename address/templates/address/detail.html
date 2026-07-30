@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}{{ display.body }} - 주소 상세{% endblock %}
+
+{% block breadcrumb %}
+<div class="max-w-4xl mx-auto px-6 pt-4 text-sm text-muted">
+    <a href="{% url 'index' %}" class="hover:text-primary">홈</a>
+    <span class="mx-1">/</span>
+    <a href="{% url 'address:search' %}" class="hover:text-primary">주소검색</a>
+    <span class="mx-1">/</span>
+    <span class="text-ink">{{ display.body }}</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto p-6">
+    <a href="{% url 'address:search' %}" class="text-primary hover:underline">← 검색으로</a>
+    <h1 class="text-2xl font-bold my-2 text-ink">{{ display.full }}</h1>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5 mb-4">
+        <h2 class="font-bold mb-2 text-ink">표시 주소</h2>
+        <p class="text-lg text-ink">{{ display.full }}</p>
+        <p class="text-sm text-muted mt-1">본문: {{ display.body }} / 참고항목: {{ display.reference|default:"-" }}</p>
+        <p class="text-xs text-muted mt-2">※ address.services.format_address_display()의 결과를 그대로 표시 - 건물부번 0 생략/지하 접두어 등 표기 규칙은 이 서비스 한 곳에서만 계산한다.</p>
+    </div>
+
+    {% comment %}
+    "표시 주소"(위)는 사람이 읽는 대표 표기라 기본 패널 카드를 그대로 유지하고,
+    "원본 필드"(아래)는 배경을 canvas 톤으로 살짝 낮추고 좌측 테두리+"디버그"
+    배지로 성격이 다르다는 것을 한눈에 드러낸다 - 설계 근거:
+    ui-design-system-v2-proposal.md §4.
+    {% endcomment %}
+    <div class="bg-canvas border-l-4 border-border shadow rounded-2xl p-5 mb-4">
+        <h2 class="font-bold mb-2 flex items-center gap-2 text-ink">
+            원본 필드
+            {% include "components/_status_badge.html" with role='neutral' label='디버그' %}
+        </h2>
+        <p class="text-xs text-muted mb-2">※ 표기 규칙을 적용하지 않은 저장값 그대로(디버깅/원본 확인용) - 위 "표시 주소"와 별개.</p>
+        <table class="w-full text-left">
+            <tr><td class="p-1 font-semibold w-48">관리번호</td><td class="p-1">{{ address.management_no }}</td></tr>
+            <tr>
+                <td class="p-1 font-semibold">상태</td>
+                <td class="p-1">
+                    {% if address.is_active %}
+                    {% include "components/_status_badge.html" with role='success' label='유효' %}
+                    {% else %}
+                    {% include "components/_status_badge.html" with role='neutral' label='폐지' %}
+                    {% endif %}
+                </td>
+            </tr>
+            <tr><td class="p-1 font-semibold">도로명</td><td class="p-1">{{ address.road_segment.road_name.name }} ({{ address.road_segment.road_name.code }})</td></tr>
+            <tr><td class="p-1 font-semibold">영문 도로명</td><td class="p-1">{{ road_english_info.english_name|default:"-" }}</td></tr>
+            <tr><td class="p-1 font-semibold">도로명 구간</td><td class="p-1">{{ address.road_segment.segment_no }} - {{ address.road_segment.emd_name|default:"-" }}</td></tr>
+            <tr>
+                <td class="p-1 font-semibold">영문 지역명</td>
+                <td class="p-1">
+                    {% if region_english_info %}
+                    {{ region_english_info.english_sido_name }} {{ region_english_info.english_sigungu_name }} {{ region_english_info.english_emd_name }} {{ region_english_info.english_ri_name }}
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+            </tr>
+            <tr><td class="p-1 font-semibold">지하여부(원본코드)</td><td class="p-1">{{ address.get_is_underground_display }}</td></tr>
+            <tr><td class="p-1 font-semibold">건물본번(원본)</td><td class="p-1">{{ address.building_main_no|default:"-" }}</td></tr>
+            <tr><td class="p-1 font-semibold">건물부번(원본)</td><td class="p-1">{{ address.building_sub_no|default:"-" }}</td></tr>
+        </table>
+    </div>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5 mb-4">
+        <h2 class="font-bold mb-2 text-ink">부가정보</h2>
+        {% if additional_info %}
+        <table class="w-full text-left">
+            <tr><td class="p-1 font-semibold w-48">우편번호</td><td class="p-1">{{ additional_info.postal_code|default:"-" }}</td></tr>
+            <tr><td class="p-1 font-semibold">건축물대장건물명</td><td class="p-1">{{ additional_info.building_register_name|default:"-" }}</td></tr>
+            <tr><td class="p-1 font-semibold">시군구용건물명</td><td class="p-1">{{ additional_info.sigungu_building_name|default:"-" }}</td></tr>
+            <tr><td class="p-1 font-semibold">공동주택여부</td><td class="p-1">{% if additional_info.is_apartment_complex %}예{% else %}아니오{% endif %}</td></tr>
+        </table>
+        {% else %}
+        <p class="text-muted">부가정보 없음</p>
+        {% endif %}
+    </div>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5 mb-4">
+        <h2 class="font-bold mb-2 text-ink">지번</h2>
+        {% if jibuns %}
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-border/40">
+                    <th class="p-2">법정동</th>
+                    <th class="p-2">지번</th>
+                    <th class="p-2">대표여부</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for jibun in jibuns %}
+                <tr class="border-t border-border">
+                    <td class="p-2">{{ jibun.legal_region.name }}</td>
+                    <td class="p-2">{% if jibun.is_mountain %}산 {% endif %}{{ jibun.jibun_main_no }}{% if jibun.jibun_sub_no %}-{{ jibun.jibun_sub_no }}{% endif %}</td>
+                    <td class="p-2">{% if jibun.is_representative %}대표{% else %}관련{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        {% comment %}
+        Neutral status - 검색 없음(genuine empty)이 아니라 LegalRegion
+        미적재라는 선행 조건 미충족 상태라 카드 박스로 승격한다(search.html의
+        "원천 미확보" 배너와 같은 취급). 설계 근거: ui-design-system-v2-proposal.md §4.
+        {% endcomment %}
+        <div class="bg-panel border border-border text-muted rounded-2xl p-4">
+            지번 정보 없음 (LegalRegion 미적재로 지번 데이터 적재가 보류 중입니다)
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5 mb-4">
+        <h2 class="font-bold mb-2 text-ink">행정동</h2>
+        {% if not has_representative_jibun %}
+        {% comment %}
+        Neutral status - 위 "지번" 섹션과 원인이 같다(LegalRegion 미적재) - 여기서
+        다시 판별하지 않고 그 섹션을 참조한다. 설계 근거: address-search-design-
+        proposal.md §10.3.
+        {% endcomment %}
+        <p class="text-muted">지번 정보가 없어 행정동을 확인할 수 없습니다</p>
+        {% else %}
+        <table class="w-full text-left mb-3">
+            <tr>
+                <td class="p-1 font-semibold w-48">참고용 원본(부가정보)</td>
+                <td class="p-1">
+                    {{ additional_info.administrative_region_name|default:"-" }}
+                    {% if additional_info.administrative_region_code %}({{ additional_info.administrative_region_code }}){% endif %}
+                </td>
+            </tr>
+        </table>
+        <p class="text-xs text-muted mb-2">※ 위는 원본 부가정보 파일의 비정규화 텍스트(대조 검증 안 됨) - 아래는 RegionMapping 코드 테이블을 실제 조회한 결과.</p>
+        {% if matching_administrative_regions %}
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-border/40">
+                    <th class="p-2">행정동코드</th>
+                    <th class="p-2">행정동명</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for admin_region in matching_administrative_regions %}
+                <tr class="border-t border-border">
+                    <td class="p-2">{{ admin_region.code }}</td>
+                    <td class="p-2">{{ admin_region.name }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% elif not region_mapping_source_exists %}
+        {% comment %}
+        Neutral status - 매핑 없음(genuine empty, 아래 else)과 구분해야 하는
+        "원천 미확보" 케이스라 카드 박스로 승격한다.
+        {% endcomment %}
+        <div class="bg-panel border border-border text-muted rounded-2xl p-4">
+            행정동 매핑 데이터가 아직 적재되지 않았습니다
+        </div>
+        {% else %}
+        <p class="text-muted">매핑된 행정동이 없습니다</p>
+        {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5">
+        <h2 class="font-bold mb-2 text-ink">매칭되는 건물 (소프트 링크)</h2>
+        {% if matching_buildings %}
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-border/40">
+                    <th class="p-2">건물관리번호</th>
+                    <th class="p-2">건축물대장건물명</th>
+                    <th class="p-2">공동주택여부</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for building in matching_buildings %}
+                <tr class="border-t border-border">
+                    <td class="p-2">{{ building.building_mgmt_no }}</td>
+                    <td class="p-2">{{ building.building_register_name|default:"-" }}</td>
+                    <td class="p-2">{% if building.is_apartment_complex %}예{% else %}아니오{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% elif not building_source_exists %}
+        {% comment %}
+        Neutral status - 매칭 없음(genuine empty, 아래 else)과 구분해야 하는
+        "원천 미확보" 케이스라 카드 박스로 승격한다.
+        {% endcomment %}
+        <div class="bg-panel border border-border text-muted rounded-2xl p-4">
+            건물 데이터가 아직 적재되지 않았습니다
+        </div>
+        {% else %}
+        <p class="text-muted">매칭되는 건물 정보가 없습니다</p>
+        {% endif %}
+    </div>
+
+    <div class="bg-panel shadow rounded-2xl border border-border p-5 mt-4">
+        <h2 class="font-bold mb-2 text-ink">상세주소 (동/층/호)</h2>
+        {% if matching_detail_addresses %}
+        <table class="w-full text-left">
+            <thead>
+                <tr class="bg-border/40">
+                    <th class="p-2">건물관리번호</th>
+                    <th class="p-2">동</th>
+                    <th class="p-2">층</th>
+                    <th class="p-2">호</th>
+                    <th class="p-2">호접미사</th>
+                    <th class="p-2">지하구분</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for detail_address in matching_detail_addresses %}
+                <tr class="border-t border-border">
+                    <td class="p-2">{{ detail_address.building.building_mgmt_no }}</td>
+                    <td class="p-2">{{ detail_address.dong_name|default:"-" }}</td>
+                    <td class="p-2">{{ detail_address.floor_name|default:"-" }}</td>
+                    <td class="p-2">{{ detail_address.ho_name|default:"-" }}</td>
+                    <td class="p-2">{{ detail_address.ho_suffix_name|default:"-" }}</td>
+                    <td class="p-2">{{ detail_address.get_is_underground_detail_display }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% elif not matching_buildings %}
+        {% comment %}
+        매칭되는 건물 자체가 없으면 상세주소도 있을 수 없다 - 원인은 위 "매칭되는
+        건물" 섹션에서 이미 구분해 보여주므로 여기서 다시 판별하지 않는다.
+        설계 근거: address-search-design-proposal.md §8.2.
+        {% endcomment %}
+        <p class="text-muted">매칭되는 건물이 없어 상세주소를 표시할 수 없습니다</p>
+        {% elif not detail_address_source_exists %}
+        {% comment %}
+        Neutral status - "상세주소 원천 미확보"는 아래 else(정상적으로 상세주소가
+        없는 건물)와 구분해야 하는 별개 원인이라 카드 박스로 승격한다.
+        {% endcomment %}
+        <div class="bg-panel border border-border text-muted rounded-2xl p-4">
+            상세주소 데이터가 아직 적재되지 않았습니다
+        </div>
+        {% else %}
+        <p class="text-muted">이 건물에 대한 상세주소가 없습니다</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

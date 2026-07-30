@@ -1,0 +1,31 @@
+<div id="status-fragment"
+     {% if latest_run and latest_run.status == 'RUNNING' %}
+     hx-get="{% url 'source_data:status_fragment' upload.pk %}"
+     hx-trigger="load delay:3s"
+     hx-swap="outerHTML"
+     {% endif %}>
+    {% if latest_run and latest_run.status == 'RUNNING' %}
+    <p class="text-xs text-primary mb-1 flex items-center gap-1">
+        <span class="w-2 h-2 bg-primary rounded-full animate-pulse"></span>
+        자동 갱신 중
+    </p>
+    {% endif %}
+    {% if latest_run %}
+        <p>
+            {% include "components/_run_status_badge.html" with run=latest_run %}
+            {% if latest_run.is_dry_run %}(dry-run){% endif %}
+        </p>
+        {% if latest_run.is_possibly_orphaned %}
+        <p class="text-sm text-warning-ink mt-1">
+            {{ latest_run.started_at|timesince }} 경과, 임계값 초과. 진짜 자동 복구는 아니며 사람이 직접 확인해야 합니다.
+        </p>
+        {% endif %}
+        <p class="text-sm text-muted">
+            읽음 {{ latest_run.read_count }} / 생성 {{ latest_run.created_count }} /
+            갱신 {{ latest_run.updated_count }} / 스킵 {{ latest_run.skipped_count }} /
+            에러 {{ latest_run.error_count }}
+        </p>
+    {% else %}
+        <p class="text-muted">실행 이력이 없습니다.</p>
+    {% endif %}
+</div>

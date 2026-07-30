@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}매뉴얼{% endblock %}
+
+{% block breadcrumb %}
+<div class="max-w-6xl mx-auto px-6 pt-4 text-sm text-muted">
+    <a href="{% url 'index' %}" class="hover:text-primary">홈</a>
+    <span class="mx-1">/</span>
+    <span class="text-ink">매뉴얼</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto p-6" x-data="{ tocOpen: true }">
+    <div class="flex items-center gap-2 mb-4">
+        <h1 class="text-2xl font-bold text-ink">매뉴얼</h1>
+        <button type="button" x-on:click="tocOpen = !tocOpen"
+                x-text="tocOpen ? '◀' : '▶'"
+                x-bind:aria-label="tocOpen ? '목차 숨기기' : '목차 보이기'"
+                x-bind:title="tocOpen ? '목차 숨기기' : '목차 보이기'"
+                class="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-xs
+                       text-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-ink transition-colors">
+            ◀
+        </button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 items-start" x-bind:class="tocOpen ? 'md:grid-cols-[240px_1fr]' : 'md:grid-cols-1'">
+        <div class="bg-panel rounded-2xl border border-border shadow p-3" x-show="tocOpen">
+            <input type="search" name="q" placeholder="문서 검색..." autocomplete="off"
+                   hx-get="{% url 'manual:search' %}"
+                   hx-trigger="input changed delay:300ms, search"
+                   hx-target="#manual-doc-list" hx-swap="innerHTML"
+                   class="w-full mb-3 rounded-lg border border-border bg-canvas px-3 py-2 text-sm text-ink
+                          placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40" />
+            <div id="manual-doc-list">
+                {% include "manual/_doc_list.html" %}
+            </div>
+        </div>
+
+        <div class="bg-panel rounded-2xl border border-border shadow p-5 overflow-x-auto">
+            <div id="manual-viewer">
+                {% if initial_html %}
+                    {% include "manual/_document.html" with document_html=initial_html %}
+                {% else %}
+                    <p class="text-muted">표시할 문서가 없습니다.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% comment %}Mermaid 다이어그램 확대 모달 - 페이지에 하나만 두고 모든 다이어그램이 재사용한다.
+참조 프로젝트(theAddress)의 mermaid-modal 구조를 그대로 포팅.{% endcomment %}
+<div id="mermaid-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-6">
+    <div class="relative bg-panel rounded-2xl shadow-2xl w-[95vw] h-[95vh] overflow-auto p-6">
+        <button type="button" id="mermaid-modal-close" aria-label="닫기" title="닫기"
+                class="sticky top-0 float-right -mt-2 -mr-2 w-8 h-8 flex items-center justify-center
+                       rounded-lg text-muted hover:bg-black/5 dark:hover:bg-white/10 hover:text-ink">
+            X
+        </button>
+        <div id="mermaid-modal-body" class="clear-both"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(function () {
+    const docItems = () => document.querySelectorAll('.manual-doc-item');
+
+    function isDark() {
+        return document.documentElement.classList.contains('dark');
+    }
+
+    // Mermaid 테마를 매 문서 전환마다 다시 초기화한다 - 참조 프로젝트는 페이지 최초 로드 시
+    // 딱 한 번만 initialize()를 호출해, 그 이후 다크모드를 토글해도 새로 여는 문서의 다이어그램이
+    // 최초 로드 시점 테마로 계속 그려지는 문제가 있었다(설계안 §6 - 참조 대비 개선점).
+    function initMermaidTheme() {
+        mermaid.initialize({ startOnLoad: false, theme: isDark() ? 'dark' : 'default' });
+    }
+
+    // Mermaid 자체 SVG 출력은 width="100%"라 작은 다이어그램엔 괜찮지만, 이 프로젝트의 ERD류
+    // 다이어그램은 원래 폭이 커서(viewBox 참고) 문서 컬럼 폭으로 눌리면 글자가 뭉개진다.
+    // width/height를 지우고 viewBox 크기 그대로 굳혀 스크롤로 보게 한다(참조와 동일 로직).
+    function useNaturalSvgSize(svg) {
+        const viewBox = svg.getAttribute('viewBox');
+        if (!viewBox) return;
+        const parts = viewBox.split(/\s+/).map(Number);
+        if (parts.length !== 4 || !isFinite(parts[2]) || !isFinite(parts[3])) return;
+        svg.removeAttribute('width');
+        svg.removeAttribute('height');
+        svg.style.maxWidth = 'none';
+        svg.style.width = parts[2] + 'px';
+        svg.style.height = parts[3] + 'px';
+    }
+
+    const modal = document.getElementById('mermaid-modal');
+    const modalBody = document.getElementById('mermaid-modal-body');
+
+    function openMermaidModal(svg) {
+        modalBody.innerHTML = '';
+        const clone = svg.cloneNode(true);
+        useNaturalSvgSize(clone);
+        modalBody.appendChild(clone);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeMermaidModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modalBody.innerHTML = '';
+    }
+
+    document.getElementById('mermaid-modal-close').addEventListener('click', closeMermaidModal);
+    modal.addEventListener('click', (event) => {
+        if (event.target === modal) closeMermaidModal();
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeMermaidModal();
+    });
+
+    // Python-Markdown의 fenced_code 확장이 ```mermaid 펜스를
+    // <pre><code class="language-mermaid">로 출력한다 - 그 부분 문자열만 확인한다.
+    function renderMermaidBlocks() {
+        const candidates = Array.from(document.querySelectorAll('#manual-viewer pre code'));
+        candidates.forEach((code, index) => {
+            const pre = code.parentElement;
+            const marker = (code.className + ' ' + (pre ? pre.className : '')).toLowerCase();
+            if (!marker.includes('mermaid')) return;
+
+            const definition = code.textContent;
+            const id = 'manual-mermaid-' + Date.now() + '-' + index;
+            mermaid.render(id, definition)
+                .then(({ svg }) => {
+                    const container = document.createElement('div');
+                    container.className = 'mermaid-diagram relative group';
+
+                    const scroller = document.createElement('div');
+                    scroller.className = 'overflow-auto max-h-[560px] rounded-lg border border-border cursor-zoom-in';
+                    scroller.innerHTML = svg;
+                    const svgEl = scroller.querySelector('svg');
+                    useNaturalSvgSize(svgEl);
+                    scroller.addEventListener('click', () => openMermaidModal(svgEl));
+
+                    const hint = document.createElement('span');
+                    hint.textContent = '크게 보기';
+                    hint.className = 'pointer-events-none absolute top-2 right-2 text-xs px-2 py-1 rounded-md ' +
+                        'bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity';
+
+                    container.appendChild(scroller);
+                    container.appendChild(hint);
+                    pre.replaceWith(container);
+                })
+                .catch((err) => {
+                    console.error('mermaid render failed for block ' + index, err);
+                });
+        });
+    }
+
+    function setActive(file) {
+        docItems().forEach((btn) => {
+            const active = btn.dataset.file === file;
+            btn.classList.toggle('bg-primary/10', active);
+            btn.classList.toggle('text-primary', active);
+            btn.classList.toggle('font-medium', active);
+        });
+    }
+
+    // 현재 열려 있는 문서를 서버는 모른다(클라이언트 상태) - 검색으로 #manual-doc-list가
+    // 교체돼도 활성 표시가 살아있도록 이 변수로 계속 추적해 둔다(설계안 §8.4).
+    let currentFile = '{{ initial_file_id|default:"" }}';
+
+    // htmx가 hx-push-url을 이미 처리하므로(주소창 갱신) 여기서는 사이드바 활성 표시와
+    // Mermaid 렌더링만 다시 해 주면 된다 - 사이드바 버튼 클릭이든, 문서 안의 상대링크
+    // 클릭이든(서버가 같은 hx-* 속성을 붙여 두므로) 이 한 리스너로 전부 처리된다.
+    document.body.addEventListener('htmx:afterSwap', (event) => {
+        if (event.detail.target.id === 'manual-doc-list') {
+            setActive(currentFile);
+            return;
+        }
+        if (event.detail.target.id !== 'manual-viewer') return;
+        const path = event.detail.pathInfo.requestPath;
+        currentFile = decodeURIComponent(path.replace(/^\/manual\//, '').replace(/\/$/, ''));
+        setActive(currentFile);
+        initMermaidTheme();
+        renderMermaidBlocks();
+    });
+
+    initMermaidTheme();
+    renderMermaidBlocks();
+    setActive(currentFile);
+})();
+</script>
+{% endblock %}

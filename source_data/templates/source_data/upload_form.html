@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}원천파일 업로드{% endblock %}
+
+{% block breadcrumb %}
+<div class="max-w-2xl mx-auto px-6 pt-4 text-sm text-muted">
+    <a href="{% url 'index' %}" class="hover:text-primary">홈</a>
+    <span class="mx-1">/</span>
+    <a href="{% url 'source_data:upload_list' %}" class="hover:text-primary">원천파일관리</a>
+    <span class="mx-1">/</span>
+    <span class="text-ink">업로드</span>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto p-6">
+    <h1 class="text-2xl font-bold mb-4 text-ink">원천파일 업로드</h1>
+    <p class="text-muted mb-4">
+        business.juso.go.kr에서 브라우저로 직접 받은 zip 또는 txt 파일을 올려 주세요.
+        업로드 즉시 인코딩(CP949)/구분자 검증과 데이터셋 자동 추정이 진행됩니다.
+    </p>
+    <form method="post" enctype="multipart/form-data" class="bg-panel shadow rounded-2xl border border-border p-5">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="bg-primary text-white px-4 py-2 rounded-full hover:bg-primary-strong">
+            업로드
+        </button>
+    </form>
+</div>
+{% endblock %}
